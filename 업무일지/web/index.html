@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무일지</title>
+<meta name="claude:search" content="하루 업무를 입력하면 기록이 저장되고 간트차트, 달력, 주간·월간·연간 보고, 피드백 모음, 반복 업무 분석이 자동으로 만들어지는 업무일지입니다. 남색과 금색의 차분한 표 중심 화면이며, 연도와 월을 고르면 모든 화면이 함께 바뀝니다. 엑셀로 내보내고 가져올 수 있습니다. 업무 기록장, 작업 일지, 데일리 리포트와 비슷합니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE work: a calm, exact office ledger, same as the Excel workbook it replaces
+   IDEA a bound work diary: navy cover band with a gold rule, ruled pages behind tabs
+   PICTURE the live ledger itself: entry form over the month's records; each tab draws its own chart (gantt bars, calendar grid, yearly columns)
+   COLOUR ground white / night navy, ink #1f2a44, gold #a8875a rule and accents, four category colours from the workbook
+   TYPE Pretendard 700 for titles and figures, Pretendard 400 for text
+   LAYOUT laptop: cover band with year+month controls and tabs, then full-width view; phone: tabs scroll, forms stack to one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--panel:light-dark(#ffffff,#161e2f);--soft:light-dark(#f6f4ef,#1c2538);--ink:light-dark(#1f2a44,#e8ebf2);--mute:light-dark(#6b7280,#9aa3b5);--rule:light-dark(#e6e2da,#2a3448);--acc:#1f2a44;--gold:#a8875a;--input:light-dark(#fbf7ee,#1d2536);--done:light-dark(#2f5d46,#7fc19c);--bad:light-dark(#9b2f31,#e08a8b);
+--c1:light-dark(#3d4b66,#b9c4dc);--c1b:light-dark(#edf0f5,#26304a);--c2:light-dark(#9b2f31,#f0a5a6);--c2b:light-dark(#f7e9e8,#3a2226);--c3:light-dark(#8a6125,#e0bf8a);--c3b:light-dark(#f6efe3,#382d1d);--c4:light-dark(#2f5d46,#94d0ae);--c4b:light-dark(#e8f1ec,#1c3328)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.cover{background:#1f2a44;color:#fff;padding:22px max(4vw,16px) 0;border-bottom:3px solid var(--gold)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;justify-content:space-between;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.sub{color:#c9cfdc;font-size:14px;margin:6px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cover .ctl label{font-size:13px;color:#c9cfdc}
+.cover .ctl select,.mon button{background:#2a3657;border:1px solid #46557d;color:#fff;border-radius:8px;height:40px;padding:0 10px;font-size:16px}
+.mon{display:flex;align-items:center;gap:4px}
+.mon b{min-width:3.4em;text-align:center;font-size:20px}
+.mon button{width:40px;cursor:pointer}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:1240px;margin:18px auto 0;scrollbar-width:none}
+nav a{flex:none;color:#c9cfdc;text-decoration:none;padding:10px 14px;font-size:15px;border-radius:8px 8px 0 0}
+nav a:hover{color:#fff;background:#2a3657}
+nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h2{font-size:22px;margin:0;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.banner{border:1px solid var(--gold);background:var(--input);padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+form.entry{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px;background:var(--soft);border:1px solid var(--rule);border-radius:12px;padding:16px;margin-bottom:22px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f span{font-size:13px;color:var(--mute)}
+.f input,.f select,.f textarea{background:var(--input);border:1px solid var(--rule);border-bottom:2px solid var(--gold);border-radius:6px;padding:8px 10px;font-size:16px;min-height:42px;width:100%}
+.f textarea{resize:vertical;min-height:42px}
+.w2{grid-column:span 2}.w3{grid-column:span 3}.w6{grid-column:1/-1}
+.act{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{height:42px;padding:0 18px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);cursor:pointer;font-size:15px}
+.btn.p{background:#1f2a44;color:#fff;border-color:#1f2a44;font-weight:700}
+:root[data-theme=dark] .btn.p{background:var(--gold);border-color:var(--gold)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,nav a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.s{height:34px;padding:0 10px;font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:8px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap;background:var(--panel)}
+td{padding:8px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.t{max-width:22em;color:var(--mute);font-size:13px}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.k0{color:var(--c1);background:var(--c1b)}.k1{color:var(--c2);background:var(--c2b)}.k2{color:var(--c3);background:var(--c3b)}.k3{color:var(--c4);background:var(--c4b)}
+.st{border:1px solid var(--rule);border-radius:6px;background:var(--panel);padding:3px 4px;font-size:13px}
+.st.done{color:var(--done);font-weight:700}.st.prog{color:var(--gold);font-weight:700}
+.pos{color:var(--done);font-weight:700}.neg{color:var(--bad);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:22px}
+.tile{padding:10px 12px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{font-size:clamp(24px,3vw,32px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px;margin-bottom:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-bottom:22px}
+.panel{min-width:0}
+.empty{color:var(--mute);font-size:14px;padding:10px 0}
+.gantt{display:grid;font-size:13px;min-width:760px}
+.gantt>div{border-bottom:1px solid var(--rule);height:30px;display:flex;align-items:center}
+.gantt .h{font-weight:600;color:var(--mute);justify-content:center;font-size:12px;height:40px;flex-direction:column;line-height:1.2}
+.gantt .we{background:var(--soft)}
+.gantt .nm{padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
+.gantt .td{box-shadow:inset 2px 0 0 var(--gold)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--rule);border-top:1px solid var(--rule)}
+.cal>div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);min-height:112px;padding:6px;font-size:12px;cursor:pointer}
+.cal>.hd{min-height:0;text-align:center;font-weight:600;color:var(--mute);cursor:default;padding:6px}
+.cal>.out{background:var(--soft);color:var(--mute)}
+.cal>.today{box-shadow:inset 0 0 0 2px var(--gold)}
+.cal .dn{font-weight:700;font-size:13px}
+.cal p{margin:3px 0 0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal p.u{color:var(--c2);font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:180px;border-bottom:1.5px solid var(--ink);padding-top:22px}
+.cols div{flex:1;position:relative;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px}
+:root[data-theme=dark] .cols div{background:#8ea0c8}
+.cols div.sel{background:var(--gold)}
+.cols div i{position:absolute;top:-19px;left:0;right:0;text-align:center;font-style:normal;font-size:12px;color:var(--ink)}
+.axis{display:flex;gap:6px;font-size:12px;color:var(--mute)}.axis span{flex:1;text-align:center}
+.div{display:flex;align-items:center;gap:6px;height:180px;border-bottom:1px solid var(--rule)}
+.div>div{flex:1;height:100%;position:relative}
+.div>div b{position:absolute;left:10%;right:10%;border-radius:2px}
+.div>div i{position:absolute;left:0;right:0;text-align:center;font-style:normal;font-size:11px}
+.fig{position:relative;height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+tr.sel td{background:var(--input);font-weight:700}
+.heat{text-align:center;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a44;color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:14px;z-index:9;box-shadow:0 6px 20px #0003}
+.toast button{background:none;border:1px solid var(--gold);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:10;padding:16px}
+.dlg>div{background:var(--panel);border-radius:12px;padding:20px;max-width:440px;width:100%}
+.rules td:first-child{white-space:nowrap;font-weight:700;width:9em}
+@media(max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){form.entry{grid-template-columns:repeat(2,minmax(0,1fr))}.w3,.w2{grid-column:span 2}.grid2{grid-template-columns:minmax(0,1fr)}.cal>div{min-height:72px;padding:3px}.cal p{font-size:11px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;max-width:none}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.cols div{transition:height .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="cover">
+  <div class="top">
+    <div><h1 id="ttl">업무일지</h1><p class="sub">일일 업무만 기록하면 간트차트, 달력, 주간·월간·연간 보고가 자동으로 완성됩니다.</p></div>
+    <div class="ctl">
+      <label for="yr">기준 연도</label><select id="yr"></select>
+      <div class="mon"><button id="mPrev" aria-label="이전 달">‹</button><b id="mLbl">1월</b><button id="mNext" aria-label="다음 달">›</button></div>
+    </div>
+  </div>
+  <nav id="nav">
+    <a href="#daily">일일업무</a><a href="#gantt">간트차트</a><a href="#calendar">달력</a><a href="#weekly">주간</a><a href="#monthly">월간</a><a href="#yearly">연간요약</a><a href="#feedback">피드백</a><a href="#repeat">반복업무</a><a href="#home">설정·엑셀</a>
+  </nav>
+</header>
+<main id="main"><p class="note">불러오는 중…</p></main>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const CATS=["해야할일","긴급","실수","성과"], STATS=["미완료","진행중","완료"];
+const PRI=["","1 긴급","2 반복","3 마감 임박","4 일반"];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dn=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?Date.UTC(+m[1],m[2]-1,+m[3])/864e5:null};
+const ds=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
+const md=n=>{if(n==null)return"";const d=new Date(n*864e5);return (d.getUTCMonth()+1)+"/"+d.getUTCDate()};
+const wd=n=>(n+3)%7; /* 월=0 … 일=6 */
+const ym=n=>{const d=new Date(n*864e5);return[d.getUTCFullYear(),d.getUTCMonth()+1]};
+const D1=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
+const mEnd=(y,m)=>D1(y,m+1,1)-1;
+const now=new Date(), TODAY=D1(now.getFullYear(),now.getMonth()+1,now.getDate());
+const kc=c=>"k"+Math.max(0,CATS.indexOf(c));
+const chip=c=>c?`<span class="chip ${kc(c)}">${esc(c)}</span>`:"";
+const days=v=>v==null?"":v+"일";
+const saveTxt=v=>v==null?"":v>0?`<span class="pos">${v}일 단축</span>`:v<0?`<span class="neg">${-v}일 초과</span>`:"계획대로";
+const earlyTxt=v=>v==null?"":v>0?`<span class="pos">${v}일 빨리</span>`:v<0?`<span class="neg">${-v}일 늦게</span>`:"당일";
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"-";
+
+/* ---------- state ---------- */
+let items=new Map(), loaded=false, mode="loading", sample=false, db=null, col=null, cfgDoc=null, editing=null, wkSel=1, fbMon="전체", q="", listScope="month";
+let cfg={year:Math.min(2050,Math.max(2026,now.getFullYear())),rep:2,due:7};
+let M=now.getMonth()+1;
+{const m1=D1(now.getFullYear(),M,1);wkSel=Math.floor((TODAY-(m1-wd(m1)))/7)+1}
+
+/* ---------- derived ---------- */
+function derive(){
+  const all=[...(sample?sampleItems():items.values())].map(r=>({...r,D:dn(r.d),S0:dn(r.s),E:dn(r.e),AS:dn(r.as),AE:dn(r.ae)})).filter(r=>r.D!=null&&r.name);
+  all.sort((a,b)=>a.D-b.D||(a.ts||0)-(b.ts||0));
+  const Y=cfg.year, yr=all.filter(r=>ym(r.D)[0]===Y), weeks={};
+  for(const r of yr){(weeks[r.name]??=new Set()).add(r.D-wd(r.D))}
+  for(const r of all){
+    r.S=r.S0??r.D; r.T=r.E??r.S; r.rep=weeks[r.name]?.size||0;
+    r.plan=r.E!=null?r.E-r.S+1:null; r.act=r.AE!=null?r.AE-(r.AS??r.S)+1:null;
+    r.save=r.plan!=null&&r.act!=null?r.plan-r.act:null; r.early=r.E!=null&&r.AE!=null?r.E-r.AE:null;
+    r.pri=r.st==="완료"?0:r.cat==="긴급"?1:r.rep>=cfg.rep?2:(r.E!=null&&r.E-TODAY<=cfg.due)?3:4;
+  }
+  return{all,yr};
+}
+
+/* ---------- storage ---------- */
+function lsGet(){try{return JSON.parse(localStorage.getItem("worklog.items")||"[]")}catch(e){return[]}}
+function lsPut(){try{localStorage.setItem("worklog.items",JSON.stringify([...items.values()]))}catch(e){toast("저장하지 못했습니다")}}
+async function put(r){items.set(r.id,r);sample=false;render();
+  if(mode==="db"){try{await col.doc(r.id).set(r)}catch(e){toast("저장하지 못했습니다. 다시 시도하세요")}}else lsPut()}
+async function del(id){items.delete(id);render();
+  if(mode==="db"){try{await col.doc(id).delete()}catch(e){toast("삭제하지 못했습니다")}}else lsPut()}
+async function saveCfg(){render();
+  if(mode==="db"){try{await cfgDoc.set({...cfg})}catch(e){}}else{try{localStorage.setItem("worklog.cfg",JSON.stringify(cfg))}catch(e){}}}
+function goLocal(){if(mode!=="loading")return;mode="local";
+  for(const r of lsGet())items.set(r.id,r);
+  try{Object.assign(cfg,JSON.parse(localStorage.getItem("worklog.cfg")||"{}"))}catch(e){}
+  loaded=true;sample=items.size===0;render()}
+async function boot(){
+  const fallback=setTimeout(goLocal,10000);
+  const c=window.claude; if(!c){clearTimeout(fallback);goLocal();return}
+  try{
+    db=await c.use("db"); const user=await c.use("user");
+    if(!db||!user){clearTimeout(fallback);goLocal();return}
+    const id=await user.id();
+    col=db.collection("data/users/"+id); cfgDoc=db.collection("data/users/"+id+"/lists/settings").doc("cfg");
+    cfgDoc.onSnapshot(s=>{if(s.exists){Object.assign(cfg,s.data());render()}},()=>{});
+    col.onSnapshot(snap=>{
+      if(mode==="loading"&&snap.metadata?.fromCache&&snap.docs.length===0)return;
+      clearTimeout(fallback); mode="db"; loaded=true;
+      items=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); sample=items.size===0; render();
+    },err=>{clearTimeout(fallback);goLocal()});
+  }catch(e){clearTimeout(fallback);goLocal()}
+  try{dl=await c.use("downloads")}catch(e){dl=null}
+}
+let dl=null;
+
+/* ---------- sample (shown only while nothing is saved; never stored) ---------- */
+function sampleItems(){
+  const Y=cfg.year,out=[];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const names={해야할일:["주간 회의 자료 준비","월간 실적 보고서 작성","고객 문의 답변 정리","거래처 견적 검토","신규 입사자 교육 자료"],긴급:["서버 점검 대응","고객 클레임 처리","결재 서류 긴급 수정"],실수:["보고서 수치 오기 수정","메일 수신자 누락 재발송"],성과:["업무 매뉴얼 개정","비용 절감안 채택"]};
+  for(let m=1;m<=12;m++)for(let k=0;k<6;k++){
+    const c=CATS[rnd()<.55?0:rnd()<.5?1:rnd()<.5?2:3], nm=names[c][Math.floor(rnd()*names[c].length)];
+    const D=D1(Y,m,1+Math.floor(rnd()*27)), S=D, E=S+1+Math.floor(rnd()*6);
+    const past=E<TODAY-3, st=past?(rnd()<.85?"완료":"진행중"):(rnd()<.3?"진행중":"미완료");
+    const AE=st==="완료"?E-2+Math.floor(rnd()*4):null;
+    out.push({id:"x"+m+"-"+k,d:ds(D),name:nm,cat:c,s:ds(S),e:ds(E),st,as:st!=="미완료"?ds(S):"",ae:AE!=null?ds(AE):"",memo:"",fb:rnd()<.2?"다음에는 하루 먼저 시작할 것":"",ts:m*10+k});
+  }
+  return out;
+}
+
+/* ---------- small renderers ---------- */
+const tiles=a=>`<div class="tiles">${a.map(([l,v,c])=>`<div class="tile"><span>${l}</span><b style="${c?"color:"+c:""}">${v}</b></div>`).join("")}</div>`;
+function list(title,rows,note,max=40,noteH="상태"){
+  const body=rows.slice(0,max).map((r,i)=>`<tr><td class="n">${i+1}</td><td class="d">${md(r.D)}</td><td>${esc(r.name)}</td><td>${chip(r.cat)}</td><td class="d">${note(r)}</td></tr>`).join("");
+  return `<div class="panel"><h3>${title}<small>${rows.length}건${rows.length>max?` · ${max}건까지 표시`:""}</small></h3>${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th class="n">#</th><th>날짜</th><th>업무명</th><th>구분</th><th>${noteH}</th></tr></thead><tbody>${body}</tbody></table></div>`:`<p class="empty">없음</p>`}</div>`;
+}
+const stNote=r=>esc(r.st||"미완료"), doneNote=r=>r.AE!=null?md(r.AE):"<span style='color:var(--mute)'>-</span>";
+function fbList(title,rows){
+  return `<div class="panel" style="margin-bottom:22px"><h3>${title}<small>${rows.length}건</small></h3>${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>업무명</th><th>구분</th><th>상태</th><th>피드백</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="d">${md(r.D)}</td><td>${esc(r.name)}</td><td>${chip(r.cat)}</td><td>${esc(r.st)}</td><td>${esc(r.fb)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">피드백이 없습니다</p>`}</div>`;
+}
+function timeSec(title,all,lo,hi){
+  const rs=all.filter(r=>r.AE!=null&&r.AE>=lo&&r.AE<=hi), m=rs.filter(r=>r.save!=null), tot=m.reduce((a,r)=>a+r.save,0), ev=rs.filter(r=>r.early!=null);
+  const miss=all.filter(r=>r.st==="완료"&&r.AE==null&&r.D>=lo&&r.D<=hi).length;
+  return `<h3 style="margin-top:8px">${title}<small>실제 완료일 기준 · 줄인 일수 = 계획 기간 − 실제 기간</small></h3>`+
+  tiles([["측정한 일",m.length+"건"],["줄인 일수 합계",tot+"일","var(--done)"],["한 건 평균",m.length?(tot/m.length).toFixed(1)+"일":"-"],["기한 내 완료",pct(ev.filter(r=>r.early>=0).length,ev.length)],["늦게 끝난 일",ev.filter(r=>r.early<0).length+"건","var(--bad)"],["완료일 미입력",miss+"건","var(--mute)"]])+
+  (rs.length?`<div class="scroll"><table class="stack"><thead><tr><th>완료일</th><th>업무명</th><th>구분</th><th class="n">계획</th><th class="n">실제</th><th class="n">줄인 일수</th><th class="n">마감 대비</th></tr></thead><tbody>${rs.sort((a,b)=>a.AE-b.AE).map(r=>`<tr><td class="d">${md(r.AE)}</td><td>${esc(r.name)}</td><td>${chip(r.cat)}</td><td class="n">${days(r.plan)}</td><td class="n">${days(r.act)}</td><td class="n">${saveTxt(r.save)}</td><td class="n">${earlyTxt(r.early)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">이 기간에 실제 완료일을 적은 일이 없습니다</p>`);
+}
+function banner(){
+  let h="";
+  if(sample)h+=`<div class="banner"><span>예시 화면입니다. 첫 기록을 추가하면 예시는 사라지고 내 기록만 남습니다. 예시는 저장되지 않습니다.</span></div>`;
+  if(mode==="local")h+=`<div class="banner"><span>지금은 이 브라우저에만 저장됩니다. claude.ai에 로그인한 상태로 열면 서버에 저장되어 다른 기기에서도 보입니다.</span></div>`;
+  return h;
+}
+
+/* ---------- views ---------- */
+function vDaily({all}){
+  const Y=cfg.year, r=editing?items.get(editing):null, v=k=>esc(r?.[k]??"");
+  const opt=(a,cur)=>a.map(x=>`<option${x===cur?" selected":""}>${x}</option>`).join("");
+  const today=ds(TODAY);
+  let rows=all.filter(x=>ym(x.D)[0]===Y&&(listScope==="year"||ym(x.D)[1]===M));
+  if(q)rows=rows.filter(x=>(x.name+" "+(x.memo||"")+" "+(x.fb||"")).toLowerCase().includes(q.toLowerCase()));
+  rows=rows.slice().reverse();
+  return banner()+`<form class="entry" id="ef" autocomplete="off">
+  <label class="f"><span>날짜</span><input type="date" id="fD" required value="${r?v("d"):(pendingDate||today)}"></label>
+  <label class="f w3"><span>업무명</span><input id="fN" required list="names" placeholder="반복되는 일은 같은 이름으로" value="${v("name")}"></label>
+  <label class="f"><span>구분</span><select id="fC">${opt(CATS,r?.cat||"해야할일")}</select></label>
+  <label class="f"><span>상태</span><select id="fS">${opt(STATS,r?.st||"미완료")}</select></label>
+  <label class="f"><span>시작일</span><input type="date" id="fs" value="${v("s")}"></label>
+  <label class="f"><span>마감일</span><input type="date" id="fe" value="${v("e")}"></label>
+  <label class="f"><span>실제 시작</span><input type="date" id="fas" value="${v("as")}"></label>
+  <label class="f"><span>실제 완료</span><input type="date" id="fae" value="${v("ae")}"></label>
+  <label class="f w2"><span>메모</span><input id="fM" value="${v("memo")}"></label>
+  <label class="f w6"><span>피드백</span><textarea id="fF" rows="1" placeholder="업무에 받은 피드백이나 개선할 점">${v("fb")}</textarea></label>
+  <div class="act"><button class="btn p" type="submit">${r?"수정 저장":"기록 추가"}</button>${r?`<button class="btn" type="button" id="cancel">취소</button>`:""}<span class="note" style="margin:0" id="fmsg">시작일을 비우면 날짜를 씁니다. 완료로 바꾸면 실제 완료일에 오늘이 들어갑니다.</span></div>
+  <datalist id="names">${[...new Set(all.map(x=>x.name))].slice(-200).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  </form>
+  <div class="bar"><h2>${listScope==="year"?Y+"년 전체":Y+"년 "+M+"월"} 기록 <small style="font-size:14px;color:var(--mute);font-weight:400">${rows.length}건</small></h2>
+  <div class="ctl"><select id="scope" class="st" style="height:38px"><option value="month"${listScope==="month"?" selected":""}>선택한 달</option><option value="year"${listScope==="year"?" selected":""}>연도 전체</option></select><input id="q" class="st" style="height:38px;width:12em" placeholder="검색" value="${esc(q)}"></div></div>
+  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>업무명</th><th>구분</th><th>상태</th><th>기간</th><th>실제</th><th>우선순위</th><th class="n">반복</th><th class="n">줄인 일수</th><th class="n">마감 대비</th><th>메모·피드백</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr>
+  <td class="d">${md(x.D)}</td><td>${esc(x.name)}</td><td>${chip(x.cat)}</td>
+  <td><select class="st ${x.st==="완료"?"done":x.st==="진행중"?"prog":""}" data-st="${esc(x.id)}"${sample?" disabled":""}>${opt(STATS,x.st)}</select></td>
+  <td class="d">${x.S0!=null||x.E!=null?md(x.S)+" ~ "+md(x.E):""}</td><td class="d">${x.AS!=null||x.AE!=null?md(x.AS)+" ~ "+md(x.AE):""}</td>
+  <td class="d">${x.pri?`<span class="${x.pri===1?"neg":""}">${PRI[x.pri]}</span>`:""}</td><td class="n">${x.rep}주</td>
+  <td class="n">${saveTxt(x.save)}</td><td class="n">${earlyTxt(x.early)}</td>
+  <td class="t">${esc(x.memo)}${x.memo&&x.fb?" · ":""}${x.fb?"<b>피드백</b> "+esc(x.fb):""}</td>
+  <td class="d">${sample?"":`<button class="btn s" data-ed="${esc(x.id)}">수정</button> <button class="btn s" data-del="${esc(x.id)}">삭제</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">${q?"검색 결과가 없습니다":"이 기간의 기록이 없습니다. 위에서 첫 업무를 추가하세요."}</p>`}`;
+}
+let pendingDate=null, resetForm=false;
+
+function vGantt({all}){
+  const Y=cfg.year,a=D1(Y,M,1),b=mEnd(Y,M),n=b-a+1;
+  const rows=all.filter(r=>r.S<=b&&r.T>=a).sort((x,y)=>x.S-y.S||x.D-y.D);
+  const gc=["#3A6BC4","#B5484A","#C8A06A","#6F9C84"], lite=["#B4C6EA","#F0D4D3","#EEDFC6","#CFE3D8"];
+  let h=`<div class="gantt" style="grid-template-columns:minmax(9em,14em) 5.2em 4.2em 4.2em 4.6em repeat(${n},minmax(18px,1fr))">`;
+  h+=["업무명","구분","시작","마감","상태"].map((t,i)=>`<div class="h" style="${i?"":"align-items:flex-start"}">${t}</div>`).join("");
+  for(let i=0;i<n;i++){const d=a+i;h+=`<div class="h ${wd(d)>4?"we":""} ${d===TODAY?"td":""}"><span>${"월화수목금토일"[wd(d)]}</span><b style="color:var(--ink)">${i+1}</b></div>`}
+  for(const r of rows){
+    const k=Math.max(0,CATS.indexOf(r.cat)), c=r.st==="완료"?lite[k]:gc[k];
+    h+=`<div><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span></div><div>${chip(r.cat)}</div><div class="d">${md(r.S)}</div><div class="d">${md(r.T)}</div><div style="font-size:12px;${r.st==="완료"?"color:var(--done)":r.st==="진행중"?"color:var(--gold)":""}">${r.st==="완료"?"✔ 완료":r.st==="진행중"?"▶ 진행중":"미완료"}</div>`;
+    for(let i=0;i<n;i++){const d=a+i,on=d>=r.S&&d<=r.T;h+=`<div class="${wd(d)>4?"we":""} ${d===TODAY?"td":""}" style="${on?`background:${c};`:""}${on&&d===r.S?"border-radius:4px 0 0 4px;":""}${on&&d===r.T?"border-radius:0 4px 4px 0;":""}"></div>`}
+  }
+  h+="</div>";
+  return banner()+`<div class="bar"><h2>${Y}년 ${M}월 간트차트</h2><span class="note" style="margin:0">${rows.length}건 · 옅은 막대는 완료 · 여기서 고른 달이 달력·주간·월간·연간에 함께 적용됩니다</span></div>`+
+  `<p class="note">${CATS.map((c,i)=>`<span style="display:inline-block;width:12px;height:12px;background:${gc[i]};border-radius:2px;vertical-align:-1px"></span> ${c}`).join(" &nbsp; ")}</p>`+
+  (rows.length?`<div class="scroll">${h}</div>`:`<p class="empty">이 달에 걸친 업무가 없습니다</p>`);
+}
+
+function vCal({all}){
+  const Y=cfg.year,a=D1(Y,M,1),b=mEnd(Y,M),st=a-wd(a),cells=Math.ceil((b-st+1)/7)*7;
+  let h=`<div class="cal">`+"월화수목금토일".split("").map((d,i)=>`<div class="hd" style="${i>4?"color:var(--c2)":""}">${d}</div>`).join("");
+  for(let i=0;i<cells;i++){
+    const d=st+i, out=d<a||d>b, es=out?[]:all.filter(r=>r.D===d);
+    h+=`<div class="${out?"out":""} ${d===TODAY?"today":""}" data-day="${ds(d)}"><span class="dn">${ym(d)[1]===M?new Date(d*864e5).getUTCDate():md(d)}</span>${es.slice(0,4).map(r=>`<p class="${r.cat==="긴급"?"u":""}">${r.st==="완료"?"✔ ":r.st==="진행중"?"▶ ":""}${esc(r.name)}</p>`).join("")}${es.length>4?`<p style="color:var(--mute)">+ ${es.length-4}건 더</p>`:""}</div>`;
+  }
+  return banner()+`<div class="bar"><h2>${Y}년 ${M}월</h2><span class="note" style="margin:0">긴급은 붉게, ✔ 완료, ▶ 진행중 · 날짜를 누르면 그날로 기록을 추가합니다</span></div>${h}</div>`;
+}
+
+function weekRange(){
+  const Y=cfg.year,m1=D1(Y,M,1),me=mEnd(Y,M);
+  return Math.min(m1-wd(m1)+7*(wkSel-1),me-wd(me));
+}
+function vWeekly({all}){
+  const s=weekRange(),e=s+6,ne=s+13, w=all.filter(r=>r.D>=s&&r.D<=e), done=w.filter(r=>r.st==="완료");
+  const Y=cfg.year,m1=D1(Y,M,1),me=mEnd(Y,M),nw=Math.floor((me-wd(me)-(m1-wd(m1)))/7)+1;
+  const tier=r=>r.cat==="긴급"?1:r.rep>=cfg.rep?2:(r.E!=null&&r.E<=ne)?3:4;
+  const rec=all.filter(r=>r.st!=="완료"&&r.D<=e).map(r=>({...r,tr:tier(r)})).sort((x,y)=>x.tr-y.tr||(x.tr===2?y.rep-x.rep:0)||((x.E??1e9)-(y.E??1e9))||x.D-y.D);
+  const c=k=>w.filter(r=>r.cat===k);
+  return banner()+`<div class="bar"><h2>${M}월 ${wkSel}주 · ${md(s)} ~ ${md(e)}</h2><div class="ctl"><label for="wk" class="note" style="margin:0">주 선택</label><select id="wk" class="st" style="height:38px">${Array.from({length:nw},(_,i)=>`<option value="${i+1}"${i+1===Math.min(wkSel,nw)?" selected":""}>${i+1}주</option>`).join("")}</select></div></div>
+  <p class="note">1주는 그 달 1일이 들어 있는 주(월~일)입니다. 다음 주: ${md(e+1)} ~ ${md(ne)}</p>`+
+  tiles([["전체",w.length],["완료",done.length,"var(--done)"],["진행중",w.filter(r=>r.st==="진행중").length,"var(--gold)"],["못 한 일",w.length-done.length],["완료율",pct(done.length,w.length)],["긴급",c("긴급").length,"var(--c2)"],["실수",c("실수").length,"var(--c3)"],["성과",c("성과").length,"var(--c4)"]])+
+  `<div class="grid2">${list("완료한 일",done,doneNote,20,"완료일")}${list("못 한 일",w.filter(r=>r.st!=="완료"),stNote,20)}</div>`+
+  `<div class="grid2">${list("다음 주 추천",rec,r=>PRI[r.tr],12,"이유")}${list("긴급",c("긴급"),stNote,12)}</div>`+
+  `<div class="grid2">${list("실수",c("실수"),stNote,12)}${list("성과",c("성과"),stNote,12)}</div>`+
+  fbList("이번 주 피드백",w.filter(r=>r.fb))+timeSec("이번 주 시간 단축",all,s,e);
+}
+
+function vMonthly({all}){
+  const Y=cfg.year,a=D1(Y,M,1),b=mEnd(Y,M),m=all.filter(r=>r.D>=a&&r.D<=b),done=m.filter(r=>r.st==="완료");
+  const c=k=>m.filter(r=>r.cat===k);
+  let wk="";for(let i=0;i<6;i++){const ws=a-wd(a)+7*i;if(ws>b)break;const s=Math.max(ws,a),e=Math.min(ws+6,b),x=all.filter(r=>r.D>=s&&r.D<=e),xd=x.filter(r=>r.st==="완료").length;
+    wk+=`<tr><td>${i+1}주</td><td class="d">${md(s)} ~ ${md(e)}</td><td class="n">${x.length}</td><td class="n" style="color:var(--done)">${xd}</td><td class="n"><b>${pct(xd,x.length)}</b></td></tr>`}
+  return banner()+`<div class="bar"><h2>${Y}년 ${M}월 월간 업무일지</h2><span class="note" style="margin:0">${md(a)} ~ ${md(b)}</span></div>`+
+  tiles([["전체",m.length],["완료",done.length,"var(--done)"],["진행중",m.filter(r=>r.st==="진행중").length,"var(--gold)"],["미완료",m.length-done.length],["완료율",pct(done.length,m.length)],["긴급",c("긴급").length,"var(--c2)"],["실수",c("실수").length,"var(--c3)"],["성과",c("성과").length,"var(--c4)"]])+
+  `<div class="grid2"><div class="panel"><h3>구분별 건수와 완료율</h3><div class="scroll"><table><thead><tr><th>구분</th><th class="n">전체</th><th class="n">완료</th><th class="n">미완료</th><th class="n">완료율</th></tr></thead><tbody>${CATS.map(k=>{const x=c(k),d=x.filter(r=>r.st==="완료").length;return`<tr><td>${chip(k)}</td><td class="n">${x.length}</td><td class="n" style="color:var(--done)">${d}</td><td class="n">${x.length-d}</td><td class="n"><b>${pct(d,x.length)}</b></td></tr>`}).join("")}<tr><td><b>합계</b></td><td class="n"><b>${m.length}</b></td><td class="n"><b>${done.length}</b></td><td class="n"><b>${m.length-done.length}</b></td><td class="n"><b>${pct(done.length,m.length)}</b></td></tr></tbody></table></div></div>
+  <div class="panel"><h3>주차별 완료<small>주간 업무일지와 같은 주 기준</small></h3><div class="scroll"><table><thead><tr><th>주</th><th>기간</th><th class="n">전체</th><th class="n">완료</th><th class="n">완료율</th></tr></thead><tbody>${wk}</tbody></table></div></div></div>`+
+  `<div class="grid2">${list("성과 목록",c("성과"),stNote,20)}${list("완료한 일",done,doneNote,40,"완료일")}</div>`+
+  fbList("이번 달 피드백",m.filter(r=>r.fb))+timeSec("이번 달 시간 단축",all,a,b);
+}
+
+function vYearly({yr,all}){
+  const Y=cfg.year,rows=[];
+  for(let m=1;m<=12;m++){const x=yr.filter(r=>ym(r.D)[1]===m),d=x.filter(r=>r.st==="완료").length,am=all.filter(r=>r.AE!=null&&ym(r.AE)[0]===Y&&ym(r.AE)[1]===m),ev=am.filter(r=>r.early!=null);
+    rows.push({m,n:x.length,d,u:x.filter(r=>r.cat==="긴급").length,mi:x.filter(r=>r.cat==="실수").length,w:x.filter(r=>r.cat==="성과").length,f:x.filter(r=>r.fb).length,sv:am.reduce((a,r)=>a+(r.save??0),0),ok:ev.filter(r=>r.early>=0).length,ev:ev.length})}
+  const T=k=>rows.reduce((a,r)=>a+r[k],0), mx=Math.max(1,...rows.map(r=>r.d)), smx=Math.max(1,...rows.map(r=>Math.abs(r.sv)));
+  const tb=rows.map(r=>`<tr class="${r.m===M?"sel":""}"><td>${r.m}월</td><td class="n">${r.n}</td><td class="n" style="color:var(--done)">${r.d}</td><td class="n">${r.n-r.d}</td><td class="n"><b>${pct(r.d,r.n)}</b></td><td class="n" style="color:var(--c2)">${r.u}</td><td class="n" style="color:var(--c3)">${r.mi}</td><td class="n" style="color:var(--c4)">${r.w}</td><td class="n">${r.f}</td><td class="n ${r.sv<0?"neg":r.sv>0?"pos":""}">${r.sv}일</td><td class="n">${pct(r.ok,r.ev)}</td></tr>`).join("");
+  const fbc=CATS.map(k=>[k,yr.filter(r=>r.fb&&r.cat===k).length]), ft=T("f");
+  return banner()+`<div class="bar"><h2>${Y}년 연간 요약</h2><span class="note" style="margin:0">강조된 줄은 선택한 달(${M}월)입니다</span></div>`+
+  tiles([["전체",T("n")],["완료",T("d"),"var(--done)"],["완료율",pct(T("d"),T("n"))],["성과",T("w"),"var(--c4)"],["실수",T("mi"),"var(--c3)"],["피드백",ft],["줄인 일수",T("sv")+"일","var(--done)"]])+
+  `<div class="grid3"><div class="panel"><h3>월별 완료 건수</h3><div class="cols">${rows.map(r=>`<div class="${r.m===M?"sel":""}" style="height:${r.d/mx*100}%"><i>${r.d||""}</i></div>`).join("")}</div><div class="axis">${rows.map(r=>`<span>${r.m}</span>`).join("")}</div></div>
+  <div class="panel"><h3>성과·실수 추이<small><span style="color:var(--c4)">● 성과</span> <span style="color:var(--c3)">● 실수</span></small></h3><div class="fig"><svg id="trend"></svg></div></div>
+  <div class="panel"><h3>월별 줄인 일수<small>실제 완료일 기준</small></h3><div class="div">${rows.map(r=>{const hgt=Math.abs(r.sv)/smx*45;return`<div><b style="${r.sv>=0?`bottom:50%;height:${hgt}%;background:var(--done)`:`top:50%;height:${hgt}%;background:var(--bad)`}"></b>${r.sv?`<i style="${r.sv>=0?`bottom:calc(50% + ${hgt}% + 2px)`:`top:calc(50% + ${hgt}% + 2px)`}">${r.sv}</i>`:""}</div>`}).join("")}</div><div class="axis">${rows.map(r=>`<span>${r.m}</span>`).join("")}</div></div></div>`+
+  `<div class="scroll"><table><thead><tr><th>월</th><th class="n">전체</th><th class="n">완료</th><th class="n">미완료</th><th class="n">완료율</th><th class="n">긴급</th><th class="n">실수</th><th class="n">성과</th><th class="n">피드백</th><th class="n">줄인 일수</th><th class="n">기한 내</th></tr></thead><tbody>${tb}<tr><td><b>합계</b></td><td class="n"><b>${T("n")}</b></td><td class="n"><b>${T("d")}</b></td><td class="n"><b>${T("n")-T("d")}</b></td><td class="n"><b>${pct(T("d"),T("n"))}</b></td><td class="n"><b>${T("u")}</b></td><td class="n"><b>${T("mi")}</b></td><td class="n"><b>${T("w")}</b></td><td class="n"><b>${ft}</b></td><td class="n"><b>${T("sv")}일</b></td><td class="n"><b>${pct(T("ok"),T("ev"))}</b></td></tr></tbody></table></div>`+
+  `<div class="panel" style="margin-top:22px;max-width:420px"><h3>구분별 피드백</h3><table><tbody>${fbc.map(([k,n])=>`<tr><td>${chip(k)}</td><td class="n">${n}건</td><td class="n" style="color:var(--mute)">${pct(n,ft)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function drawTrend(){
+  const s=$("#trend");if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const {yr}=derive(),w=[],mi=[];for(let m=1;m<=12;m++){const x=yr.filter(r=>ym(r.D)[1]===m);w.push(x.filter(r=>r.cat==="성과").length);mi.push(x.filter(r=>r.cat==="실수").length)}
+  const mx=Math.max(1,...w,...mi),L=24,R=10,T=14,B=22,X=i=>L+i*(W-L-R)/11,Yp=v=>H-B-v/mx*(H-T-B);
+  const line=(a,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${a.map((v,i)=>X(i)+","+Yp(v)).join(" ")}"/>`+a.map((v,i)=>`<circle cx="${X(i)}" cy="${Yp(v)}" r="3.5" fill="${c}"/>`).join("");
+  s.innerHTML=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="currentColor" stroke-opacity=".5"/><text x="${L-6}" y="${Yp(mx)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${mx}</text>`+
+    `<line x1="${X(M-1)}" x2="${X(M-1)}" y1="${T}" y2="${H-B}" stroke="#a8875a" stroke-dasharray="3 3"/>`+
+    line(mi,"var(--c3)")+line(w,"var(--c4)")+Array.from({length:12},(_,i)=>(W>=520||i%2===0)?`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${i+1}</text>`:"").join("");
+}
+const trendRO=new ResizeObserver(()=>drawTrend());
+
+function vFeedback({yr}){
+  const x=yr.filter(r=>r.fb&&(fbMon==="전체"||ym(r.D)[1]===+fbMon));
+  return banner()+`<div class="bar"><h2>${cfg.year}년 ${fbMon==="전체"?"전체":fbMon+"월"} 피드백</h2><div class="ctl"><label for="fbm" class="note" style="margin:0">월</label><select id="fbm" class="st" style="height:38px">${["전체",...Array.from({length:12},(_,i)=>String(i+1))].map(v=>`<option value="${v}"${v===fbMon?" selected":""}>${v==="전체"?"전체":v+"월"}</option>`).join("")}</select></div></div>
+  <p class="note">일일업무의 피드백 칸에 적은 내용만 모읍니다.</p>`+
+  tiles([["피드백",x.length],...CATS.map((k,i)=>[k,x.filter(r=>r.cat===k).length,`var(--c${i+1})`])])+fbList("피드백 목록",x);
+}
+
+function vRepeat({yr}){
+  const g={};for(const r of yr){const o=g[r.name]??={name:r.name,rep:r.rep,n:0,d:0,m:Array(12).fill(0)};o.n++;if(r.st==="완료")o.d++;o.m[ym(r.D)[1]-1]++}
+  const a=Object.values(g).sort((x,y)=>y.rep-x.rep||y.n-x.n), mx=Math.max(1,...a.flatMap(o=>o.m));
+  return banner()+`<div class="bar"><h2>${cfg.year}년 반복 업무 분석</h2><span class="note" style="margin:0">반복 기준: ${cfg.rep}주 이상 · 업무명이 같은 일을 묶어 서로 다른 몇 주에 나오는지 셉니다</span></div>`+
+  (a.length?`<div class="scroll"><table><thead><tr><th class="n">순위</th><th>업무명</th><th class="n">반복 주수</th><th class="n">총 건수</th><th class="n">완료</th><th class="n">미완료</th><th>반복</th>${Array.from({length:12},(_,i)=>`<th class="heat">${i+1}월</th>`).join("")}</tr></thead><tbody>${a.map((o,i)=>`<tr><td class="n">${i+1}</td><td>${esc(o.name)}</td><td class="n"><b>${o.rep}주</b></td><td class="n">${o.n}</td><td class="n" style="color:var(--done)">${o.d}</td><td class="n">${o.n-o.d}</td><td>${o.rep>=cfg.rep?"<b>반복</b>":""}</td>${o.m.map((v,j)=>`<td class="heat" style="${v?`background:color-mix(in srgb,#8a9bc4 ${Math.round(v/mx*80)}%,transparent)`:""}${j+1===M?";box-shadow:inset 0 0 0 1px var(--gold)":""}">${v||""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="empty">아직 기록이 없습니다</p>`);
+}
+
+function vHome(){
+  return banner()+`<div class="grid2"><div class="panel"><h3>설정</h3><form class="entry" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="cf">
+  <label class="f"><span>반복 업무 기준 (주)</span><input type="number" min="1" max="52" id="cR" value="${cfg.rep}"></label>
+  <label class="f"><span>마감 임박 기준 (일)</span><input type="number" min="0" max="60" id="cD" value="${cfg.due}"></label>
+  <div class="act"><button class="btn p" type="submit">설정 저장</button><span class="note" style="margin:0">기준 연도와 월은 맨 위에서 고릅니다 (2026~2050).</span></div></form>
+  <h3>우선순위 규칙</h3><table class="rules"><tbody><tr><td style="color:var(--c2)">1순위 긴급</td><td>구분이 긴급인 미완료 업무</td></tr><tr><td>2순위 반복</td><td>반복 주수가 기준(${cfg.rep}주) 이상인 미완료 업무</td></tr><tr><td style="color:var(--c3)">3순위 마감 임박</td><td>마감일까지 ${cfg.due}일 이하로 남은 미완료 업무. 주간 추천은 다음 주 일요일까지</td></tr><tr><td>4순위 일반</td><td>그 밖의 미완료 업무</td></tr></tbody></table></div>
+  <div class="panel"><h3>엑셀로 내보내기·가져오기</h3>
+  <p class="note">내보내기는 ${cfg.year}년 기록을 엑셀 업무일지의 <b>일일업무</b> 시트와 같은 열 순서(날짜 ~ 피드백)로 만듭니다. 4행부터의 내용을 엑셀 업무일지 일일업무 시트 A4에 붙여 넣으면 모든 시트가 그대로 계산됩니다.</p>
+  <div class="act" style="margin-bottom:18px"><button class="btn p" id="exp"${dl?"":" disabled"}>${cfg.year}년 엑셀 내려받기</button>${dl?"":`<span class="note" style="margin:0">이 화면에서는 내려받기를 쓸 수 없습니다</span>`}</div>
+  <p class="note">가져오기는 엑셀 업무일지 파일(.xlsx)의 일일업무 시트를 읽어 기록으로 추가합니다. 같은 날짜·업무명·구분의 기록은 건너뜁니다.</p>
+  <label class="btn" style="display:inline-flex;align-items:center">엑셀 파일 고르기<input type="file" id="imp" accept=".xlsx,.xls" hidden></label>
+  <h3 style="margin-top:22px">저장 상태</h3><p class="note">${mode==="db"?`서버에 저장 중 · 내 기록은 나만 볼 수 있습니다 · 전체 ${items.size}건`:mode==="local"?`이 브라우저에만 저장 중 · ${items.size}건`:"불러오는 중"}</p></div></div>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS={daily:vDaily,gantt:vGantt,calendar:vCal,weekly:vWeekly,monthly:vMonthly,yearly:vYearly,feedback:vFeedback,repeat:vRepeat,home:vHome};
+function route(){const h=location.hash.slice(1);return VIEWS[h]?h:"daily"}
+function render(){
+  $("#ttl").textContent=cfg.year+" 업무일지"; $("#mLbl").textContent=M+"월";
+  const ys=$("#yr"); if(!ys.options.length)ys.innerHTML=Array.from({length:25},(_,i)=>`<option>${2026+i}</option>`).join(""); ys.value=String(cfg.year);
+  const v=route(); for(const a of document.querySelectorAll("nav a"))a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v);
+  if(!loaded){$("#main").innerHTML=`<p class="note">기록을 불러오는 중…</p>`;return}
+  const focus=document.activeElement?.id, sel=focus&&document.activeElement.selectionStart;
+  const draft={}; if($("#ef")&&!resetForm)for(const el of $("#ef").querySelectorAll("input,select,textarea"))if(el.id)draft[el.id]=el.value;
+  resetForm=false;
+  $("#main").innerHTML=VIEWS[v](derive());
+  if($("#ef"))for(const k in draft){const el=document.getElementById(k);if(el)el.value=draft[k]}
+  if(focus&&focus!=="q"&&$("#ef")&&document.getElementById(focus)&&$("#ef").contains(document.getElementById(focus)))document.getElementById(focus).focus();
+  if(focus==="q"){const e=$("#q");e.focus();try{e.setSelectionRange(sel,sel)}catch(x){}}
+  const t=$("#trend"); if(t){trendRO.disconnect();trendRO.observe(t);drawTrend()}
+}
+function toast(msg,undo){const t=$("#toast");t.className="toast";t.hidden=false;t.innerHTML=`<span>${esc(msg)}</span>${undo?`<button id="undo">되돌리기</button>`:""}`;
+  if(undo)$("#undo").onclick=()=>{undo();t.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,6000)}
+
+/* ---------- events ---------- */
+addEventListener("hashchange",()=>{editing=null;render();scrollTo(0,0)});
+$("#yr").onchange=e=>{cfg.year=+e.target.value;saveCfg()};
+$("#mPrev").onclick=()=>{M=M===1?12:M-1;render()};
+$("#mNext").onclick=()=>{M=M===12?1:M+1;render()};
+$("#main").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="cf"){cfg.rep=Math.max(1,+$("#cR").value||2);cfg.due=Math.max(0,+$("#cD").value||0);saveCfg();toast("설정을 저장했습니다");return}
+  if(e.target.id!=="ef")return;
+  const g=id=>$(id).value.trim(), st=g("#fS");
+  const r={id:editing||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),d:g("#fD"),name:g("#fN"),cat:g("#fC"),s:g("#fs"),e:g("#fe"),st,as:g("#fas"),ae:g("#fae"),memo:g("#fM"),fb:g("#fF"),ts:editing?(items.get(editing)?.ts||Date.now()):Date.now()};
+  if(!r.d||!r.name){$("#fmsg").textContent="날짜와 업무명을 적어 주세요.";return}
+  if(r.e&&r.s&&r.e<r.s){$("#fmsg").textContent="마감일이 시작일보다 빠릅니다.";return}
+  if(r.ae&&r.as&&r.ae<r.as){$("#fmsg").textContent="실제 완료일이 실제 시작일보다 빠릅니다.";return}
+  if(st==="완료"&&!r.ae)r.ae=ds(TODAY);
+  if(st!=="미완료"&&!r.as)r.as=r.s||r.d;
+  const [y,m]=ym(dn(r.d)); if(y!==cfg.year)cfg.year=Math.min(2050,Math.max(2026,y)); M=m;
+  const wasEdit=!!editing; editing=null; pendingDate=r.d; resetForm=true; put(r); toast(wasEdit?"수정했습니다":"기록했습니다");
+  setTimeout(()=>$("#fN")?.focus(),0);
+});
+$("#main").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.st){const r=items.get(t.dataset.st);if(!r)return;const n={...r,st:t.value};if(t.value==="완료"&&!n.ae)n.ae=ds(TODAY);if(t.value!=="미완료"&&!n.as)n.as=n.s||n.d;put(n)}
+  else if(t.id==="scope"){listScope=t.value;render()}
+  else if(t.id==="wk"){wkSel=+t.value;render()}
+  else if(t.id==="fbm"){fbMon=t.value;render()}
+  else if(t.id==="fS"&&t.value==="완료"&&!$("#fae").value){$("#fae").value=ds(TODAY)}
+  else if(t.id==="imp"&&t.files[0])importFile(t.files[0]);
+});
+$("#main").addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;render()}});
+$("#main").addEventListener("click",e=>{
+  const b=e.target.closest("[data-ed],[data-del],#cancel,[data-day],#exp");if(!b)return;
+  if(b.dataset.ed){editing=b.dataset.ed;resetForm=true;render();scrollTo({top:0});$("#fN")?.focus()}
+  else if(b.dataset.del){const r=items.get(b.dataset.del);del(r.id);toast(`"${r.name}" 기록을 지웠습니다`,()=>put(r))}
+  else if(b.id==="cancel"){editing=null;resetForm=true;render()}
+  else if(b.dataset.day){pendingDate=b.dataset.day;resetForm=true;location.hash="daily"}
+  else if(b.id==="exp")exportXlsx();
+});
+
+/* ---------- excel ---------- */
+const HEAD=["날짜","업무명","구분","시작일","마감일","상태","실제 시작","실제 완료","메모","피드백"], KEYS=["d","name","cat","s","e","st","as","ae","memo","fb"];
+async function exportXlsx(){
+  if(!window.XLSX||!dl){toast("내려받기를 준비하지 못했습니다");return}
+  const Y=cfg.year, rows=[...items.values()].filter(r=>r.d&&r.d.startsWith(Y+"-")).sort((a,b)=>a.d.localeCompare(b.d)||(a.ts||0)-(b.ts||0));
+  const toSerial=s=>s?dn(s)+25569:"";
+  const aoa=[[Y+" 업무일지 · 일일업무"],["엑셀 업무일지 일일업무 시트 A4에 4행부터 붙여 넣으세요"],HEAD,...rows.map(r=>KEYS.map((k,i)=>[0,3,4,6,7].includes(i)?toSerial(r[k]):(r[k]||"")))];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  for(let i=0;i<rows.length;i++)for(const c of [0,3,4,6,7]){const a=XLSX.utils.encode_cell({r:i+3,c});if(ws[a]&&ws[a].t==="n")ws[a].z="yyyy-mm-dd"}
+  ws["!cols"]=[11,26,9,11,11,8,11,11,20,22].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"일일업무");
+  const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
+  try{await dl.save({filename:Y+"_업무일지_일일업무.xlsx",data:buf});toast("내려받았습니다")}catch(err){if(err?.code!=="declined")toast("내려받지 못했습니다")}
+}
+function importFile(f){
+  if(!window.XLSX){toast("엑셀 읽기 도구를 불러오지 못했습니다");return}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const wb=XLSX.read(rd.result,{type:"array"}), ws=wb.Sheets["일일업무"]||wb.Sheets[wb.SheetNames[0]];
+      const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}), hi=a.findIndex(r=>r.some(v=>String(v).trim()==="업무명"));
+      if(hi<0){toast("업무명 머리글을 찾지 못했습니다");return}
+      const h=a[hi].map(v=>String(v).replace(/\s/g,"")), ix=HEAD.map(t=>h.indexOf(t.replace(/\s/g,"")));
+      const dv=v=>typeof v==="number"?ds(Math.round(v)-25569):(/^\d{4}-\d{2}-\d{2}/.test(String(v))?String(v).slice(0,10):"");
+      const have=new Set([...items.values()].map(r=>r.d+"|"+r.name+"|"+r.cat));
+      const add=[];
+      a.slice(hi+1).forEach((row,n)=>{const r={};KEYS.forEach((k,i)=>{const v=ix[i]<0?"":row[ix[i]];r[k]=[0,3,4,6,7].includes(i)?dv(v):String(v??"").trim()});
+        if(!r.d||!r.name)return;if(!CATS.includes(r.cat))r.cat="해야할일";if(!STATS.includes(r.st))r.st="미완료";
+        const key=r.d+"|"+r.name+"|"+r.cat;if(have.has(key))return;have.add(key);
+        r.id="t"+Date.now().toString(36)+n.toString(36)+Math.random().toString(36).slice(2,5);r.ts=Date.now()+n;add.push(r)});
+      confirmDlg(`${add.length}건을 가져옵니다. 이미 있는 기록은 건너뜁니다.`,add.length,()=>bulk(add));
+    }catch(err){toast("파일을 읽지 못했습니다")}
+  };
+  rd.readAsArrayBuffer(f);
+}
+function confirmDlg(msg,n,ok){
+  const d=document.createElement("div");d.className="dlg";d.innerHTML=`<div role="dialog" aria-modal="true"><h3>엑셀 가져오기</h3><p>${esc(msg)}</p><div class="act"><button class="btn p" id="dOk"${n?"":" disabled"}>가져오기</button><button class="btn" id="dNo">취소</button></div></div>`;
+  document.body.append(d);d.querySelector("#dNo").onclick=()=>d.remove();d.querySelector("#dOk").onclick=()=>{d.remove();ok()};d.querySelector("#dOk").focus();
+}
+async function bulk(add){
+  sample=false;for(const r of add)items.set(r.id,r);render();
+  if(mode==="db"){let done=0;for(let i=0;i<add.length;i+=10){await Promise.all(add.slice(i,i+10).map(r=>col.doc(r.id).set(r).then(()=>done++,()=>{})));toast(`가져오는 중 ${done}/${add.length}`)}toast(`${done}건을 가져왔습니다`)}
+  else{lsPut();toast(`${add.length}건을 가져왔습니다`)}
+}
+
+render(); boot();
+}
+</script>
+</body>
+</html>
